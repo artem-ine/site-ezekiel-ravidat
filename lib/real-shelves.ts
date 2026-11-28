@@ -1,13 +1,49 @@
+import { isFilled } from "@prismicio/client";
+import { cacheLife } from "next/cache";
+import { createClient } from "@/prismicio";
+
 export type RealShelfPhoto = {
-  /** Path under /public, e.g. "/real-shelves/living-room.jpg". */
   src: string;
-  /** Short caption written under the photo; also used as its alt text. */
-  caption: string;
+  alt: string;
+  caption: string | null;
 };
 
-/**
- * Photos of the real shelves at home, pinned to the corkboard before the backrooms door.
- * To add one: drop the image in public/real-shelves/ and add a line here.
- * With an empty list the board shows blank polaroids.
- */
-export const REAL_SHELF_PHOTOS: RealShelfPhoto[] = [];
+export type RealShelvesBoard = {
+  title: string;
+  subtitle: string;
+  photos: RealShelfPhoto[];
+};
+
+const DEFAULT_BOARD: RealShelvesBoard = {
+  title: "the real shelves",
+  subtitle: "more cramped but equally cherished",
+  photos: [],
+};
+
+/** The corkboard before the backrooms door, as edited in the Prismic "Real shelves" document. */
+export async function getRealShelves(): Promise<RealShelvesBoard> {
+  "use cache";
+  cacheLife("hours");
+
+  try {
+    const doc = await createClient().getSingle("real_shelves");
+    const photos = doc.data.photos.flatMap((item): RealShelfPhoto[] => {
+      if (!isFilled.image(item.photo)) return [];
+      const caption = item.caption?.trim() || null;
+      return [
+        {
+          src: item.photo.url,
+          alt: item.photo.alt?.trim() || caption || "A photo of the real shelves at home",
+          caption,
+        },
+      ];
+    });
+    return {
+      title: doc.data.title?.trim() || DEFAULT_BOARD.title,
+      subtitle: doc.data.subtitle?.trim() || DEFAULT_BOARD.subtitle,
+      photos,
+    };
+  } catch {
+    return DEFAULT_BOARD;
+  }
+}

@@ -21,7 +21,7 @@ import { CAT_SPRITE, DOG_SPRITE } from "@/components/library2d/petSprites";
 import { shortTitle, spineCloth } from "@/lib/spine-style";
 import { Interlude, assignInterludeKinds } from "@/components/library2d/Interlude";
 import { readingStats, type ReadingStats, type StatRow } from "@/components/library2d/readingStats";
-import { REAL_SHELF_PHOTOS, type RealShelfPhoto } from "@/lib/real-shelves";
+import type { RealShelfPhoto, RealShelvesBoard } from "@/lib/real-shelves";
 import {
   baysOnFloor,
   buildFloorPlan,
@@ -45,6 +45,7 @@ import {
 
 type Props = {
   books: LibraryBook[];
+  realShelves: RealShelvesBoard;
 };
 
 const DRAG_THRESHOLD_PX = 6;
@@ -82,7 +83,7 @@ function writeDisplay(mode: DisplayMode) {
  * Duplex cross-section library: both levels visible in one viewport.
  * Walk left/right; Space (or jump button / swipe up) hops between platforms.
  */
-export function LibraryWalk({ books }: Props) {
+export function LibraryWalk({ books, realShelves }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const youMarkerRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: number; x: number; left: number; moved: boolean } | null>(null);
@@ -702,7 +703,7 @@ export function LibraryWalk({ books }: Props) {
               </Fragment>
             ))}
             <WingArch label="the real shelves" detail="at home" ariaLabel="The real shelves" />
-            <RealShelvesRoom photos={REAL_SHELF_PHOTOS} />
+            <RealShelvesRoom board={realShelves} />
           </div>
         </div>
       </div>
@@ -842,8 +843,9 @@ const PHOTO_TILTS = [-2, 1.5, -1, 2.5, -1.8, 1.2];
 const EMPTY_PHOTO_SLOTS = 3;
 
 /** Past the last genre wing: a corkboard of photos of the real shelves, with the backrooms door on the loft above it. */
-function RealShelvesRoom({ photos }: { photos: RealShelfPhoto[] }) {
-  const slots = photos.length > 0 ? photos : Array.from({ length: EMPTY_PHOTO_SLOTS }, () => null);
+function RealShelvesRoom({ board }: { board: RealShelvesBoard }) {
+  const slots: (RealShelfPhoto | null)[] =
+    board.photos.length > 0 ? board.photos : Array.from({ length: EMPTY_PHOTO_SLOTS }, () => null);
   return (
     <section className="walk-real" aria-label="The real shelves">
       <div className="walk-real__storey walk-real__storey--upper">
@@ -867,21 +869,21 @@ function RealShelvesRoom({ photos }: { photos: RealShelfPhoto[] }) {
         <div className="walk-cap__deck" aria-hidden="true" />
         <div className="walk-board walk-real__board">
           <div className="walk-note walk-real__note">
-            <h2 className="walk-real__title">the real shelves</h2>
-            <p className="walk-real__subtitle">more cramped but equally cherished</p>
+            <h2 className="walk-real__title">{board.title}</h2>
+            <p className="walk-real__subtitle">{board.subtitle}</p>
           </div>
           <ul className="walk-real__photos">
             {slots.map((photo, i) => (
               <li
-                key={photo?.src ?? `empty-${i}`}
+                key={photo ? `${photo.src}-${i}` : `empty-${i}`}
                 className={`walk-real__photo${photo ? "" : " walk-real__photo--empty"}`}
                 style={{ "--tilt": `${PHOTO_TILTS[i % PHOTO_TILTS.length]}deg` } as CSSProperties}
               >
                 {photo ? (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.src} alt={photo.caption} loading="lazy" decoding="async" />
-                    <span className="walk-real__caption">{photo.caption}</span>
+                    <img src={photo.src} alt={photo.alt} loading="lazy" decoding="async" />
+                    {photo.caption && <span className="walk-real__caption">{photo.caption}</span>}
                   </>
                 ) : (
                   <span className="walk-real__blank">photo soon</span>
