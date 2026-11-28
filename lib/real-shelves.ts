@@ -1,6 +1,7 @@
-import { isFilled } from "@prismicio/client";
+import { isFilled, type Content } from "@prismicio/client";
 import { cacheLife } from "next/cache";
 import { createClient } from "@/prismicio";
+import { resolveDevRef } from "@/lib/books";
 
 export type RealShelfPhoto = {
   src: string;
@@ -14,11 +15,28 @@ export type RealShelvesBoard = {
   photos: RealShelfPhoto[];
 };
 
-const DEFAULT_BOARD: RealShelvesBoard = {
-  title: "the real shelves",
-  subtitle: "more cramped but equally cherished",
-  photos: [],
-};
+const DEFAULT_TITLE = "the real shelves";
+const DEFAULT_SUBTITLE = "more cramped but equally cherished";
+const DEFAULT_ALT = "A photo of the real shelves at home";
+
+/**
+ * Used only when the Prismic "Real shelves" document is missing or has no photos.
+ * To add one: drop the image in public/real-shelves/ and add a line here.
+ */
+export const REAL_SHELF_PHOTOS: RealShelfPhoto[] = [];
+
+export function boardFromDocument(data: Content.RealShelvesDocumentData): RealShelvesBoard {
+  const photos = data.photos.flatMap((item): RealShelfPhoto[] => {
+    if (!isFilled.image(item.photo)) return [];
+    const caption = item.caption?.trim() || null;
+    return [{ src: item.photo.url, alt: item.photo.alt?.trim() || caption || DEFAULT_ALT, caption }];
+  });
+  return {
+    title: data.title?.trim() || DEFAULT_TITLE,
+    subtitle: data.subtitle?.trim() || DEFAULT_SUBTITLE,
+    photos: photos.length > 0 ? photos : REAL_SHELF_PHOTOS,
+  };
+}
 
 /** The corkboard before the backrooms door, as edited in the Prismic "Real shelves" document. */
 export async function getRealShelves(): Promise<RealShelvesBoard> {
@@ -26,24 +44,14 @@ export async function getRealShelves(): Promise<RealShelvesBoard> {
   cacheLife("hours");
 
   try {
-    const doc = await createClient().getSingle("real_shelves");
-    const photos = doc.data.photos.flatMap((item): RealShelfPhoto[] => {
-      if (!isFilled.image(item.photo)) return [];
-      const caption = item.caption?.trim() || null;
-      return [
-        {
-          src: item.photo.url,
-          alt: item.photo.alt?.trim() || caption || "A photo of the real shelves at home",
-          caption,
-        },
-      ];
-    });
-    return {
-      title: doc.data.title?.trim() || DEFAULT_BOARD.title,
-      subtitle: doc.data.subtitle?.trim() || DEFAULT_BOARD.subtitle,
-      photos,
-    };
+    const ref = await resolveDevRef();
+    const doc = await createClient().getSingle("real_shelves", ref ? { ref } : {});
+    return boardFromDocument(doc.data);
   } catch {
-    return DEFAULT_BOARD;
+    return {
+      title: DEFAULT_TITLE,
+      subtitle: DEFAULT_SUBTITLE,
+      photos: REAL_SHELF_PHOTOS,
+    };
   }
 }

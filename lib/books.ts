@@ -54,7 +54,7 @@ const READ_STATUSES = new Set<string>([
  * Optional release label for local browsing of unpublished Migration Release drafts.
  * Only used in development. Never commit a token or a production secret here.
  */
-async function resolveDevRef(): Promise<string | undefined> {
+export async function resolveDevRef(): Promise<string | undefined> {
   const label = process.env.PRISMIC_RELEASE_LABEL?.trim();
   if (!label || process.env.NODE_ENV === "production") return undefined;
 
