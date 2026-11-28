@@ -80,7 +80,7 @@ export function readingStats(books: LibraryBook[]): ReadingStats | null {
   const yearRows: StatRow[] = rows
     .slice(-STATS_YEARS_SHOWN)
     .map((year, index, shown) => ({
-      label: year === EARLIEST_ROW_YEAR ? `≤${EARLIEST_ROW_YEAR}` : String(year),
+      label: year === EARLIEST_ROW_YEAR ? `${EARLIEST_ROW_YEAR} and earlier` : String(year),
       count: perYear.get(year)!,
       latest: index === shown.length - 1,
     }));

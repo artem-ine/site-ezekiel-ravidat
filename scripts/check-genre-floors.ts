@@ -62,6 +62,7 @@ function fakeBook(
     readStatus: "read",
     favorite: false,
     description: null,
+    descriptionRichText: null,
     format: null,
     ...extra,
   };
