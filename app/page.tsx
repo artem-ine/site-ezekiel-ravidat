@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LibraryWalk } from "@/components/library2d/LibraryWalk";
 import { getLibraryBooks } from "@/lib/books";
+import { getRealShelves } from "@/lib/real-shelves";
 
 export default function Home() {
   return (
@@ -11,6 +12,6 @@ export default function Home() {
 }
 
 async function HomeLibrary() {
-  const books = await getLibraryBooks();
-  return <LibraryWalk books={books} />;
+  const [books, realShelves] = await Promise.all([getLibraryBooks(), getRealShelves()]);
+  return <LibraryWalk books={books} realShelves={realShelves} />;
 }

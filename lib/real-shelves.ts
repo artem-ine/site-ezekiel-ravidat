@@ -1,13 +1,57 @@
+import { isFilled, type Content } from "@prismicio/client";
+import { cacheLife } from "next/cache";
+import { createClient } from "@/prismicio";
+import { resolveDevRef } from "@/lib/books";
+
 export type RealShelfPhoto = {
-  /** Path under /public, e.g. "/real-shelves/living-room.jpg". */
   src: string;
-  /** Short caption written under the photo; also used as its alt text. */
-  caption: string;
+  alt: string;
+  caption: string | null;
 };
 
+export type RealShelvesBoard = {
+  title: string;
+  subtitle: string;
+  photos: RealShelfPhoto[];
+};
+
+const DEFAULT_TITLE = "the real shelves";
+const DEFAULT_SUBTITLE = "more cramped but equally cherished";
+const DEFAULT_ALT = "A photo of the real shelves at home";
+
 /**
- * Photos of the real shelves at home, pinned to the corkboard before the backrooms door.
+ * Used only when the Prismic "Real shelves" document is missing or has no photos.
  * To add one: drop the image in public/real-shelves/ and add a line here.
- * With an empty list the board shows blank polaroids.
  */
 export const REAL_SHELF_PHOTOS: RealShelfPhoto[] = [];
+
+export function boardFromDocument(data: Content.RealShelvesDocumentData): RealShelvesBoard {
+  const photos = data.photos.flatMap((item): RealShelfPhoto[] => {
+    if (!isFilled.image(item.photo)) return [];
+    const caption = item.caption?.trim() || null;
+    return [{ src: item.photo.url, alt: item.photo.alt?.trim() || caption || DEFAULT_ALT, caption }];
+  });
+  return {
+    title: data.title?.trim() || DEFAULT_TITLE,
+    subtitle: data.subtitle?.trim() || DEFAULT_SUBTITLE,
+    photos: photos.length > 0 ? photos : REAL_SHELF_PHOTOS,
+  };
+}
+
+/** The corkboard before the backrooms door, as edited in the Prismic "Real shelves" document. */
+export async function getRealShelves(): Promise<RealShelvesBoard> {
+  "use cache";
+  cacheLife("hours");
+
+  try {
+    const ref = await resolveDevRef();
+    const doc = await createClient().getSingle("real_shelves", ref ? { ref } : {});
+    return boardFromDocument(doc.data);
+  } catch {
+    return {
+      title: DEFAULT_TITLE,
+      subtitle: DEFAULT_SUBTITLE,
+      photos: REAL_SHELF_PHOTOS,
+    };
+  }
+}
