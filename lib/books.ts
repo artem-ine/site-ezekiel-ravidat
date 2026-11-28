@@ -1,7 +1,8 @@
 import { asText, isFilled, type Content, type RichTextField } from "@prismicio/client";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/prismicio";
 import { authorSortKey } from "@/lib/author-sort";
+import { LIBRARY_CACHE_TAG } from "@/lib/prismic-cache";
 
 export type ReadStatus =
   | "read"
@@ -165,6 +166,7 @@ function mapBook(
 export async function getLibraryBooks(): Promise<LibraryBook[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag(LIBRARY_CACHE_TAG);
 
   const ref = await resolveDevRef();
   const [docs, genreParents] = await Promise.all([
@@ -185,6 +187,7 @@ export async function getLibraryBooks(): Promise<LibraryBook[]> {
 export async function getLibraryBook(uid: string): Promise<LibraryBook | undefined> {
   "use cache";
   cacheLife("hours");
+  cacheTag(LIBRARY_CACHE_TAG);
 
   const ref = await resolveDevRef();
 

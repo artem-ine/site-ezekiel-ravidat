@@ -1,7 +1,8 @@
 import { isFilled, type Content } from "@prismicio/client";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { createClient } from "@/prismicio";
 import { resolveDevRef } from "@/lib/books";
+import { LIBRARY_CACHE_TAG } from "@/lib/prismic-cache";
 
 export type RealShelfPhoto = {
   src: string;
@@ -42,6 +43,7 @@ export function boardFromDocument(data: Content.RealShelvesDocumentData): RealSh
 export async function getRealShelves(): Promise<RealShelvesBoard> {
   "use cache";
   cacheLife("hours");
+  cacheTag(LIBRARY_CACHE_TAG);
 
   try {
     const ref = await resolveDevRef();
