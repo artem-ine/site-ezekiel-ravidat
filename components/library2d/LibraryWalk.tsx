@@ -21,6 +21,7 @@ import { CAT_SPRITE, DOG_SPRITE } from "@/components/library2d/petSprites";
 import { shortTitle, spineCloth } from "@/lib/spine-style";
 import { Interlude, assignInterludeKinds } from "@/components/library2d/Interlude";
 import { readingStats, type ReadingStats, type StatRow } from "@/components/library2d/readingStats";
+import { REAL_SHELF_PHOTOS, type RealShelfPhoto } from "@/lib/real-shelves";
 import {
   baysOnFloor,
   buildFloorPlan,
@@ -700,8 +701,8 @@ export function LibraryWalk({ books }: Props) {
                 </div>
               </Fragment>
             ))}
-            <div className="walk-fog" aria-hidden="true" />
-            <EndingCap />
+            <WingArch label="the real shelves" detail="at home" ariaLabel="The real shelves" />
+            <RealShelvesRoom photos={REAL_SHELF_PHOTOS} />
           </div>
         </div>
       </div>
@@ -809,27 +810,91 @@ function bayTitle(bay: WalkBay): string {
 function WingGate({ wing }: { wing: WingInfo | undefined }) {
   if (!wing) return null;
   return (
-    <div className="walk-wing" role="group" aria-label={`${wing.label} wing, ${wing.sections} sections`}>
+    <WingArch
+      label={wing.label}
+      detail={`${wing.sections} ${wing.sections === 1 ? "section" : "sections"} · ${wing.books} books`}
+      ariaLabel={`${wing.label} wing, ${wing.sections} sections`}
+    />
+  );
+}
+
+function WingArch({ label, detail, ariaLabel }: { label: string; detail: string; ariaLabel: string }) {
+  return (
+    <div className="walk-wing" role="group" aria-label={ariaLabel}>
       <div className="walk-wing__storey walk-wing__storey--upper" aria-hidden="true">
         <div className="walk-cap__paper walk-cap__paper--loft" />
         <div className="walk-cap__deck" />
-        <p className="walk-wing__banner">{wing.label}</p>
+        <p className="walk-wing__banner">{label}</p>
       </div>
       <div className="walk-wing__storey walk-wing__storey--ground">
         <div className="walk-cap__paper" aria-hidden="true" />
         <div className="walk-cap__deck" aria-hidden="true" />
         <div className="walk-wing__sign">
-          <p className="walk-wing__title">{wing.label}</p>
-          <p className="walk-wing__count">
-            {wing.sections} {wing.sections === 1 ? "section" : "sections"} · {wing.books} books
-          </p>
+          <p className="walk-wing__title">{label}</p>
+          <p className="walk-wing__count">{detail}</p>
         </div>
       </div>
     </div>
   );
 }
 
-const BUNTING_FLAGS = 48;
+const PHOTO_TILTS = [-2, 1.5, -1, 2.5, -1.8, 1.2];
+const EMPTY_PHOTO_SLOTS = 3;
+
+/** Past the last genre wing: a corkboard of photos of the real shelves, with the backrooms door on the loft above it. */
+function RealShelvesRoom({ photos }: { photos: RealShelfPhoto[] }) {
+  const slots = photos.length > 0 ? photos : Array.from({ length: EMPTY_PHOTO_SLOTS }, () => null);
+  return (
+    <section className="walk-real" aria-label="The real shelves">
+      <div className="walk-real__storey walk-real__storey--upper">
+        <div className="walk-cap__paper walk-cap__paper--loft" aria-hidden="true" />
+        <div className="walk-cap__deck" aria-hidden="true" />
+        <Link
+          href="/cozy"
+          prefetch={false}
+          className="walk-cap__exit walk-real__exit"
+          aria-label="Bonus: the backrooms. An abandoned 3D version of the library."
+        >
+          <span className="walk-cap__exit-sign" aria-hidden="true">
+            <span>Bonus: the backrooms</span>
+          </span>
+          <span className="walk-cap__exit-arrow" aria-hidden="true" />
+          <span className="walk-cap__exit-door" aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="walk-real__storey walk-real__storey--ground">
+        <div className="walk-cap__paper" aria-hidden="true" />
+        <div className="walk-cap__deck" aria-hidden="true" />
+        <div className="walk-board walk-real__board">
+          <div className="walk-note walk-real__note">
+            <h2 className="walk-real__title">the real shelves</h2>
+            <p className="walk-real__subtitle">more cramped but equally cherished</p>
+          </div>
+          <ul className="walk-real__photos">
+            {slots.map((photo, i) => (
+              <li
+                key={photo?.src ?? `empty-${i}`}
+                className={`walk-real__photo${photo ? "" : " walk-real__photo--empty"}`}
+                style={{ "--tilt": `${PHOTO_TILTS[i % PHOTO_TILTS.length]}deg` } as CSSProperties}
+              >
+                {photo ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.src} alt={photo.caption} loading="lazy" decoding="async" />
+                    <span className="walk-real__caption">{photo.caption}</span>
+                  </>
+                ) : (
+                  <span className="walk-real__blank">photo soon</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const READING_SHOWN = 5;
 const READING_TILTS = [-3, 2, -1.5, 3, -2];
 
@@ -843,18 +908,13 @@ function EntranceCap({ reading, stats }: { reading: LibraryBook[]; stats: Readin
     <aside className="walk-cap walk-cap--start" aria-label="Library entrance">
       <div className="walk-cap__storey walk-cap__storey--upper">
         <div className="walk-cap__paper walk-cap__paper--loft" aria-hidden="true" />
-        <div className="walk-bunting" aria-hidden="true">
-          {Array.from({ length: BUNTING_FLAGS }, (_, i) => (
-            <span key={i} className="walk-bunting__flag" />
-          ))}
-        </div>
         <div className="walk-loft">
           <div className="walk-banner">
             <div className="walk-banner__cloth">
-              <p className="walk-banner__kicker">Welcome to</p>
+              <p className="walk-banner__kicker">welcome to</p>
               <h1 className="walk-banner__title">
-                <span className="walk-banner__owner">Ezekiel&rsquo;s</span>
-                <span className="walk-banner__name">Personal Library</span>
+                <span className="walk-banner__owner">ezekiel&rsquo;s</span>
+                <span className="walk-banner__name">home shelves</span>
               </h1>
               <span className="walk-banner__rule" aria-hidden="true" />
             </div>
@@ -988,33 +1048,6 @@ function ReadingPane({ books }: { books: LibraryBook[] }) {
 }
 
 /** Right end of the walk: reading nook / end of the shelves. */
-function EndingCap() {
-  return (
-    <aside className="walk-cap walk-cap--end" aria-label="The backrooms">
-      <div className="walk-cap__storey walk-cap__storey--upper">
-        <div className="walk-cap__paper" aria-hidden="true" />
-        <div className="walk-cap__deck" aria-hidden="true" />
-      </div>
-      <div className="walk-cap__storey walk-cap__storey--ground" aria-hidden="true">
-        <div className="walk-cap__paper" />
-        <div className="walk-cap__deck" />
-      </div>
-      <Link
-        href="/cozy"
-        prefetch={false}
-        className="walk-cap__exit"
-        aria-label="Bonus: the backrooms. An abandoned 3D version of the library."
-      >
-        <span className="walk-cap__exit-sign" aria-hidden="true">
-          <span>Bonus: the backrooms</span>
-        </span>
-        <span className="walk-cap__exit-arrow" aria-hidden="true" />
-        <span className="walk-cap__exit-door" aria-hidden="true" />
-      </Link>
-    </aside>
-  );
-}
-
 const LevelBay = memo(function LevelBay({
   bay,
   display,

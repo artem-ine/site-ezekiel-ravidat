@@ -26,6 +26,8 @@ export type LibraryBook = {
   publishYear: number | null;
   yearRead: number | null;
   readStatus: ReadStatus | null;
+  /** Marked as a favorite in Prismic; shows a heart on the book's cover. */
+  favorite: boolean;
   /** Plain-text blurb, for metadata and other flat uses. */
   description: string | null;
   /** Blurb as Structured Text, so paragraphs can render separately. Null when empty. */
@@ -153,6 +155,7 @@ function mapBook(
     publishYear: doc.data.publish_year ?? null,
     yearRead: doc.data.year_read ?? null,
     readStatus,
+    favorite: doc.data.favorite === true,
     description,
     descriptionRichText,
     format: doc.data.format || null,
